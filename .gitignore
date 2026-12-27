@@ -1,6 +1,10 @@
-# .NET
+# .NET / test output
 bin/
 obj/
+dist/
+TestResults/
+*.trx
+coverage/
 .vs/
 *.user
 
@@ -13,50 +17,23 @@ android/.idea/
 android/.kotlin/
 *.iml
 
-# Signing keys never belong in the repo
+# Signing keys and local credentials never belong in the repo
 *.jks
 *.keystore
 *.p12
+*.pfx
+config.json
+config.json.tmp-*
+lan-cert.pfx
+lan-cert.pfx.tmp-*
 
-# Build output
-dist/
-
-# iOS / Xcode: the project is generated from ios/PhoneBox/project.yml by XcodeGen
-ios/PhoneBox/PhoneBox.xcodeproj/
-ios/PhoneBox/Support/Info.plist
-ios/PhoneBox/build/
-DerivedData/
-
-# Local tooling / personal data
+# Runtime logs and local tooling
+*.log
 .temp_files/
 .playwright-mcp/
 .claude/
-extras/**/backup/
-
-# OS
 Thumbs.db
 .DS_Store
 
-# runtime data written by test runs of the agent (never commit settings or tokens)
-.config/
-.local/
-config.json.bak
-
-# UI tests (tools/ui-tests)
-.ui-site/
-ui-test-report/
-tools/ui-tests/node_modules/
-tools/ui-tests/test-results/
-
-.wrongstack/
-/.wrongstack/*
-
-
-*.log
-*.txt
-# Python bytecode
-__pycache__/
-*.pyc
-acp-sessions/
-!/.wrongstack/
-!/.wrongstack/project.json
+# Dependencies for optional browser checks (outside the app itself)
+node_modules/

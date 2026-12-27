@@ -1,338 +1,94 @@
-<p align="center"><img src="agent/PhoneBox.Agent/phonebox.ico" width="72" alt="PhoneBox icon"></p>
+# PhoneBox · LAN Console
 
-<h1 align="center">PhoneBox</h1>
+PhoneBox 的局域网裁剪版：一名用户在**同一局域网**内，用一台手机查看最多三台 Windows 电脑的 Argus 硬件读数，并控制音量、输出设备、按程序音量、WiFi、蓝牙和关机。
 
-<p align="center">
-  <b>English</b> ·
-  <a href="docs/README.tr.md">Türkçe</a> ·
-  <a href="docs/README.de.md">Deutsch</a> ·
-  <a href="docs/README.fr.md">Français</a> ·
-  <a href="docs/README.es.md">Español</a> ·
-  <a href="docs/README.it.md">Italiano</a> ·
-  <a href="docs/README.pt.md">Português</a> ·
-  <a href="docs/README.pt-BR.md">Português (Brasil)</a> ·
-  <a href="docs/README.ro.md">Română</a> ·
-  <a href="docs/README.nl.md">Nederlands</a> ·
-  <a href="docs/README.pl.md">Polski</a> ·
-  <a href="docs/README.ru.md">Русский</a> ·
-  <a href="docs/README.el.md">Ελληνικά</a> ·
-  <a href="docs/README.vi.md">Tiếng Việt</a> ·
-  <a href="docs/README.zh.md">中文 (简体)</a> ·
-  <a href="docs/README.ja.md">日本語</a> ·
-  <a href="docs/README.ko.md">한국어</a> ·
-  <a href="docs/README.id.md">Bahasa Indonesia</a> ·
-  <a href="docs/README.th.md">ไทย</a> ·
-  <a href="docs/README.uk.md">Українська</a> ·
-  <a href="docs/README.hi.md">हिन्दी</a> ·
-  <a href="docs/README.cs.md">Čeština</a> ·
-  <a href="docs/README.ar.md">العربية</a> ·
-  <a href="docs/README.fa.md">فارسی</a> ·
-  <a href="docs/README.zh-Hant.md">中文（繁體）</a>
-</p>
+本仓库基于 [PhoneBox 0.13.3 `cd310688`](https://github.com/ersinkoc/phonebox) 的 MIT 源码，按 2026-12-27 的《改造方案·需求与验收口径》《改造方案·要修改的内容》重建。上游版权声明保留在 [LICENSE](LICENSE)。
 
-<p align="center"><b>Turn an old Android phone into a desk panel for your computer.</b><br>
-PC stats, AI coding sessions, music and touch controls over USB or Wi-Fi.<br>
-Windows, Linux and macOS. No root, PhoneBox account or cloud service required.</p>
+> 当前状态：**可运行的 Windows 原型草稿，不是方案冻结版或最终验收版**。Windows Agent、设置页、新手机页面、契约工作稿与替身测试已经跑通；但用户后来又明确了 Win11 风格 WiFi/蓝牙、只显示独显、右下角音量弹出合成器、前端自定义尺寸/布局，以及严格分层重构等方向，**这些新要求尚未实现**。真实 WiFi/蓝牙动作与关机没有在本机按下；Android 原生壳未编译。具体见[测试与未验证项](docs/TESTING.md)与[实现说明](docs/IMPLEMENTATION.md)。
 
-<p align="center">
-  <a href="https://ersinkoc.github.io/phonebox/"><b>Try the live demo</b></a> ·
-  <a href="#windows-installer"><b>Download for Windows</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>All downloads</b></a> ·
-  <a href="#quick-start"><b>Quick start</b></a>
-</p>
+仓库不附带真实机器截图：开发期预览图含本机真实硬件型号，已在上传前审计中移除。界面已在浏览器中实际渲染验证，所有可用测试都是合成样本。
 
-<p align="center">
-  <a href="https://github.com/ersinkoc/phonebox/actions/workflows/build.yml"><img src="https://github.com/ersinkoc/phonebox/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><img src="https://img.shields.io/github/v/release/ersinkoc/phonebox?label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-.NET%2010-512bd4" alt="Windows, Linux, macOS; .NET 10">
-  <img src="https://img.shields.io/badge/Android-5%2B-3ddc84" alt="Android 5+">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-</p>
+## 已经落地的轮廓
 
-<p align="center"><img src="docs/hero-0.6.png" width="900" alt="PhoneBox on three phones showing automation, home and planner pages"><br>
-<sub>Example layouts with demo data.</sub></p>
+- **断公网分发与更新**：配对链接和二维码只使用 `phonebox://pair?v=1&…`，不再有公网 HTTPS 引导页；删除安装包二维码、`/api/app/apk`、`/api/update*`、后台更新检查、设置页的更新/装机区块；旧 `setup.*` 自举脚本和 dsh/iOS/其他平台目录已移出。
+- **瘦身和重建**：旧的 widget 商店、数据源、运行时布局编辑器、ADB/剪贴板/麦克风等生态已移除。Windows Agent 从最小的 ASP.NET Core 入口重建，保留原 `AudioControl` 主音量、`StateFrameCache`/`StateFrameGate`、`StateParts` 和状态信号的骨架。
+- **Argus 只读读数**：一个可复用的 `argus.exe --mcp` 子进程，约 1 秒轮询 `get_overview`，按 `sampledAt` 去重；`null`/字段缺失永远变成 `null` → 手机显示 `--`，失败清空旧值。
+- **编译期契约 v1**：[契约源文件](contracts/phonebox-control.v1.json) 是唯一真源，[生成器](scripts/generate-contract.mjs) 同时生成 C# 与手机 JS；手机只发送数字 id、数值和不透明目标（会话 id、输出设备 id、已保存 WiFi 名、蓝牙地址）。没有任意命令、脚本、shell 路由。
+- **安全网关**：本机设置只监听 `127.0.0.1` 并校验 Host/Origin；局域网只开 HTTPS，除一次性 `POST /api/pair/claim` 外只允许带 Bearer 配对令牌的 `/api/state`、`/api/stream`、`POST /api/run/{数字}`。ECDsa 自签证书指纹 pin、5 分钟一次性码、8 位人眼核对码、解绑轮换令牌均保留。长流每轮重查令牌。
+- **手机界面工作稿**：这是新写的手机页面，不是保留原 PhoneBox 前端；每台电脑两页（参数 ↔ 控制），左右滑不循环；上下滑在相邻已配对电脑间直接切换（不循环），切换前先清空读数并忽略旧电脑迟到的帧；页底是电脑指示点 + 末尾设置入口。本地预览的熄屏测试是关闭流、后台 0 请求、重新可见后约 300 ms 重连。
+- **控制页工作稿**：主音量、静音、±5、输出设备、按程序音量/静音、WiFi 开关/连接/断开、蓝牙开关/连接/断开、关机；关机需在手机界面 4 秒内连点两次。**这还不是你最新要求的 Win11 风格弹层交互。**
 
-PhoneBox pairs a full-screen **Android app** with a small **desktop agent**. Build your panel in a browser-based
-visual editor: **171 widgets**, **36 templates**, multiple pages and a live preview. Connect several phones with
-their own layouts, or switch one phone between paired computers.
+完整的编号、帧形状和边界解释在[控制契约 v1 工作稿](docs/CONTRACT-v1.md)。与方案的具体取舍/偏差、以及最新方向尚未完成的清单在[实现说明](docs/IMPLEMENTATION.md)。
 
-## What you can do
+## 运行 Windows Agent
 
-| Use it for | What appears on the phone |
-|---|---|
-| **PC monitoring** | CPU, GPU, RAM, disks, network and ping; charts, CPU and GPU details and process controls |
-| **AI coding** | Claude, Codex, GitHub Copilot, Grok, Antigravity, Mistral Vibe and other quotas, reset times and burn-rate forecasts; local Claude Code, Codex, OpenCode and Cursor sessions (native and inside WSL), plus Grok, Antigravity, Pi, Gentle Shell, WorkBuddy, Vibe, Cline and Hermes sessions; GitHub reviews and CI status; a local LLM router (llama-swap) |
-| **Touch controls** | App and URL shortcuts, key combinations and macros; application audio, microphone, media, OBS and system controls through [Control Deck](docs/CONTROL-DECK.md) |
-| **Everyday use** | Now Playing, internet radio, clocks, weather, calendars, Slack mentions, prayer times, notes, checklists, pomodoro and timers |
-| **Automation** | Webhook values and notifications, MQTT, Home Assistant controls and dashboards, and rules that react to activity on the computer |
-
-No Android phone at hand? Turn on the **browser panel** and open the panel in Safari on an iPhone or iPad, an old
-tablet or any computer's browser over Wi-Fi or Tailscale, then add it to the home screen
-([Browser panel](docs/GUIDE.md#browser-panel-any-phone-tablet-or-computer)).
-
-Tap an AI session for its model, timing and token details. Opt in to Codex, Claude Code, OpenCode, Cursor, Pi, Gentle
-Shell or WorkBuddy permission prompts to answer **Allow**, **Deny** (and **Always allow** for OpenCode) from the phone,
-answer Claude Code's and OpenCode's questions, or reply to Claude Code when a turn ends. Optional
-[CodexBar integration](docs/GUIDE.md#widgets) adds quota providers and a cost overview.
-
-<p align="center"><a href="docs/tour-0.6.mp4"><img src="docs/tour-0.6.gif" width="780" alt="PhoneBox tour showing notifications, a Claude Code permission prompt and automatic page switching"></a><br>
-<sub>A tour with demo data: notifications, permission prompts and automatic page switching. <a href="docs/tour-0.6.mp4">Watch the MP4</a></sub></p>
-
-## Quick start
-
-You need an **Android 5+ phone** (Android 6 or later recommended) and a supported computer. USB uses a data cable and USB debugging; Wi-Fi pairing
-works without either. Release agents include .NET, so you do not need to install the runtime.
-
-### 1. Install the desktop agent
-
-#### Windows installer
-
-For **Windows 10/11 x64**, without a terminal:
-
-1. Open the [latest release](https://github.com/ersinkoc/phonebox/releases/latest) and, under **Assets**, download
-   `PhoneBox-<version>-win-x64-setup.exe`.
-2. Run it. It needs no administrator rights. Leave **Start PhoneBox now** ticked at the end.
-3. Double-click the PhoneBox icon next to the clock to open the settings (by default <http://127.0.0.1:8765>).
-
-> **Windows may show a warning:** the installer is not code-signed yet, so SmartScreen may say "Windows protected your PC".
-> If you downloaded it from this repository's releases page, choose **More info → Run anyway**. If Smart App Control
-> blocks it, there is no such choice; keep that protection on and see the
-> [installation warnings](docs/SETUP.md#quick-start).
-
-The installer does not include adb, which a **USB** connection needs: run `winget install Google.PlatformTools` in a
-terminal, or use the setup script below, which offers to install it. **Wi-Fi** works without adb.
-
-The installer does not install the phone app either: with the phone connected over USB, choose
-**General → Install the phone app** in the settings.
-
-#### Setup script
-
-**Windows 10/11 x64 or Windows 11 ARM64** — paste into a normal PowerShell window:
+要求：Windows 10/11 x64、.NET 10 SDK；要让读数可用，还需本机安装并运行 Argus 0.9.2+，在 Argus「设置 → AI 访问」开启访问（Agent 自动启动 `argus.exe --mcp`，无需配置外部服务）。
 
 ```powershell
-irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
+dotnet restore agent\PhoneBox.Agent\PhoneBox.Agent.csproj
+dotnet run --project agent\PhoneBox.Agent\PhoneBox.Agent.csproj
 ```
 
-**Linux or macOS** — run as your own user:
+默认：
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | bash
+- 本机设置页：<http://127.0.0.1:8765/>（**只**在此 loopback 本机开放）
+- 局域网 HTTPS：`https://<本机私有 IPv4>:8766`
+- 配置和私钥：`%LOCALAPPDATA%\PhoneBox\config.json`、`lan-cert.pfx`（首次启动生成，权限限当前用户，不要提交）
+- Argus：先找 `%ProgramFiles%\Argus\argus.exe`，再找 `PATH`；可在配置 `argus.executable` 或 `PHONEBOX_ARGUS_EXE` / `ARGUS_EXE` 指定。
+
+打开本机设置页 →「生成配对链接」→ 手机相机扫码（若不识别自定义 scheme，用 App 连接设置里的「粘贴配对链接」）→ 核对 8 位指纹 → 手机向该 HTTPS 地址领取一次性令牌。手机界面在 App 的 WebView 中加载同一套内嵌静态资源；开发时可在本机设置页打开 `/panel/` 预览。手机端自动发现/主动扫描/选择已配对电脑的现有原生桥保留。
+
+开发参数（不会改动用户设置）：
+
+```text
+--config <path>       指定本地配置（测试用）
+--port <port>         本机 loopback 端口（默认 8765）
+--lan-port <port>     覆盖 LAN HTTPS 端口（默认取配置 8766）
+--no-lan              不开放局域网监听（仅本机预览）
+--no-wireless         开发时把 WiFi/蓝牙后端换成明确的“不可用”，避免碰到本机无线网；正式使用不要加
+--no-argus            不启动 Argus 轮询（读数显示 --）
+--print-config        只打印解析后的配置路径
 ```
 
-The script downloads the latest release, checks its SHA-256 checksum, offers missing dependencies and start-at-login,
-and opens the settings at <http://127.0.0.1:8765>. It can also install the Android app over USB.
-Run it again to update or repair the installation while keeping settings and pairings.
+配置示例见 [config.example.json](config.example.json)：`lan.extraHosts` 仅接受 RFC 1918 私有 IPv4；`lan.port` 为 1–65535；`argus.pollMs` 为 1000–2000；`lan.token` 留空则自动生成 256 位令牌。旧大型 `config.json` 中未知字段会被忽略，只保留本版需要的 LAN/Argus 项。
 
-> **Official downloads only:** PhoneBox is free and is published only on this repository's
-> [releases page](https://github.com/ersinkoc/phonebox/releases) (and by the setup scripts above, which download from it).
-> It has no other website. A copy-cat site has served a modified "PhoneBox" download that, according to a report we
-> received, installs a cryptocurrency miner; if you ran an agent from anywhere else, see [SECURITY.md](SECURITY.md#official-downloads).
+## 构建与检查
 
-> **Windows signing:** release agents are still unsigned: SignPath Foundation accepted PhoneBox and test signing works, and releases are signed once its release certificate is issued.
-> SmartScreen or antivirus software may warn or block them. See the [code signing policy](#code-signing-policy)
-> and [installation warnings](docs/SETUP.md#quick-start). USB debugging should be authorized only on computers you trust.
+```powershell
+# 只构建 Windows Agent 到 dist/agent
+powershell -File scripts\build.ps1
 
-Read the scripts before running them: [Windows](setup.ps1) · [Linux/macOS](setup.sh).
-The [installation guide](docs/SETUP.md) covers options, dependencies, install paths, troubleshooting and uninstalling.
+# 契约同步、Node 测试、.NET 单元测试
+powershell -File scripts\test.ps1
 
-### 2. Connect the phone
-
-| USB | Wi-Fi only |
-|---|---|
-| Enable **Developer options → USB debugging**, connect a data cable and accept the phone's authorization prompt. Let setup install the app, or use **Install the phone app** under **Settings → General → Phone connection** (shown when the phone doesn't have it). | Install the APK from the [latest release](https://github.com/ersinkoc/phonebox/releases/latest). Wi-Fi is off by default: open the settings page (tray icon, or `http://127.0.0.1:8765`), turn on **General → Wi-Fi & Tailscale → Let the phone connect without the USB cable**, click **Save**, then **Restart to apply** at the top. Choose **Pair a phone over Wi-Fi**, scan the pairing QR code and confirm the matching check code. |
-| Wakes and opens the panel on connection; supports app updates over adb. | No adb or developer options needed; tap the update notice on the panel to update the app over Wi-Fi. |
-
-The phone app is not in any app store; it comes only from this repository's releases. It runs on Android 5.0 and
-newer. An experimental iOS companion (SwiftUI, built from source with Xcode) is documented in
-[ios/PhoneBox](ios/PhoneBox/README.md); it has no releases and does not implement the Android-only panel features.
-
-For automatic USB/Wi-Fi fallback, enable Wi-Fi and connect the phone over USB once.
-[Connection details and Tailscale setup →](docs/SETUP.md#wi-fi--tailscale)
-
-### 3. Make it yours
-
-Open <http://127.0.0.1:8765> (or double-click the Windows tray icon). Under **Pages**, choose a template, drag and
-resize widgets, then **Save**. Use **Live preview** to see unsaved edits with live data.
-Swipe, tap the page dots or use the phone's volume keys to move between pages.
-
-<details>
-<summary><b>Other installation methods</b></summary>
-
-- **Manual download:** unzip the agent for your system from the [release page](https://github.com/ersinkoc/phonebox/releases/latest)
-  and run it. Install the APK on the phone. Checksums and build provenance accompany the release assets.
-- **Scoop (Windows):**
-
-  ```powershell
-  scoop bucket add phonebox https://github.com/ersinkoc/phonebox
-  scoop install main/adb phonebox/phonebox
-  ```
-
-- **Linux packages:** a `.deb` (Debian, Ubuntu) and an `.rpm` (Fedora, openSUSE) for x64 and ARM64, and a `.tar.gz`
-  that keeps the run bit, on every [release](https://github.com/ersinkoc/phonebox/releases/latest); see
-  [Linux packages](docs/GUIDE.md#linux-packages-deb-and-rpm).
-- **From source:** see the [installation guide](docs/SETUP.md#other-ways-to-install) and [development guide](docs/DEVELOPMENT.md).
-- **winget:** manifests are prepared in [packaging/winget](packaging/winget); see the installation guide for details.
-
-</details>
-
-## Pages & templates
-
-Start with Home, System, AI quotas, Sessions, Music, Planner, Automation or a Control Deck template, then adapt the
-12 × 6 grid to your phone. Portrait and landscape layouts are supported. Smart Stack puts up to 12 widgets in one slot.
-
-| Home | AI sessions |
-|---|---|
-| ![Clock, weather, media and PC metrics](docs/screenshots/home.png) | ![Coding sessions and GitHub activity](docs/screenshots/work.png) |
-| **System** | **Layout editor** |
-| ![CPU, GPU, memory and network charts](docs/screenshots/system.png) | ![Pages and widget settings in the visual editor](docs/screenshots/settings-editor.png) |
-
-Screenshots use demo data. [Browse the template gallery and widgets](docs/GUIDE.md#pages--templates).
-Change fonts, size, spacing, corners and surfaces globally or for one page or widget with the [appearance guide](docs/APPEARANCE.md).
-
-## Platform support
-
-| | Windows | Linux | macOS |
-|---|---|---|---|
-| Release builds | x64 / ARM64 (Windows 11) | x64 / ARM64, glibc | Apple silicon / Intel |
-| CPU, RAM, disks, network, processes | ✓ | ✓ | ✓ |
-| GPU data | Windows counters; NVIDIA via `nvidia-smi`; extra sensors via [LibreHardwareMonitor](docs/SETUP.md#librehardwaremonitor-on-windows) | NVIDIA / AMD; Intel clock | Apple silicon, when exposed by macOS; discrete AMD GPUs and eGPUs in Intel Macs |
-| Media | System media sessions | `playerctl` | `nowplaying-cli`; Spotify / Music fallback |
-| Volume | Native | `wpctl` / `pactl` | System output; availability varies by device |
-| Agent interface | Tray icon + browser settings | Browser settings | Menu bar icon (PhoneBox.app) + browser settings |
-
-Widgets depend on the host's hardware, installed tools and permissions. Advanced Control Deck features have
-[their own platform requirements](docs/CONTROL-DECK.md). Windows on ARM requires Windows 11.
-Musl Linux (such as Alpine) has no release build. See the [full compatibility table](docs/SETUP.md#what-works-where).
-
-## Documentation
-
-| Guide | Contents |
-|---|---|
-| [Installation and connections](docs/SETUP.md) | Setup options, warnings, manual and source installs, USB, Wi-Fi, Tailscale, updates, uninstall and troubleshooting |
-| [User guide](docs/GUIDE.md) | Template gallery, widgets, AI integrations, editor, Claude Code prompts, webhooks and automation rules |
-| [DeepSeek Harness prompts](docs/DSH.md) | The DSH plugin that shows approval prompts on the phone, its configuration and troubleshooting |
-| [Appearance](docs/APPEARANCE.md) | Fonts, surfaces, presets, inheritance and live preview |
-| [Control Deck](docs/CONTROL-DECK.md) | Audio, media, OBS, shortcuts, tasks, protocols, dependencies and platform limits |
-| [Discord widget](docs/DISCORD.md) | Creating the Discord application, connecting it, controls and troubleshooting |
-| [Slack widget](docs/SLACK.md) | Connecting Slack, what the widget shows and what stays private |
-| [Home Assistant dashboard](docs/HOME-ASSISTANT.md) | Showing a Home Assistant dashboard on the panel, sign-in and addresses |
-| [MQTT](docs/MQTT.md) | The broker connection, subscriptions, actions and the MQTT widget |
-| [Klipper printers](docs/KLIPPER.md) | Snapmaker U1 and other Klipper printers with Moonraker, and the Klipper printer widget |
-| [Bambu Lab printers](docs/BAMBU.md) | Connecting Bambu Lab printers on your network and the Bambu Lab printer widget |
-| [OctoPrint printers](docs/OCTOPRINT.md) | OctoPi and other OctoPrint servers, and the OctoPrint printer widget |
-| [TrueNAS and Unraid](docs/TRUENAS.md) | Reading a TrueNAS or Unraid server with a read-only API key, and the NAS widget |
-| [Website status](docs/WEBSITES.md) | Checking your websites from the computer, the Website status widget and the "a website is down" rule |
-| [Jellyfin](docs/JELLYFIN.md) | Connecting a Jellyfin server and the Jellyfin widget: now playing, continue watching and latest additions |
-| [Internet box](docs/FREEBOX.md) | Connecting a Freebox (Free, France) and the Internet box widget: connection, devices, ports, Wi-Fi, system and history |
-| [Steam widgets](docs/STEAM.md) | Steam friends and friend activity, and the Steam Web API key |
-| [RTSS FPS source](docs/RTSS.md) | Reading live FPS from RivaTuner Statistics Server on Windows in the Games widget |
-| [Gitea](docs/GITEA.md) | Pull requests on your own Gitea server: waiting for your review, your own with their CI state, and unread notifications; read-only |
-| [Mail](docs/MAIL.md) | Unread counts of your IMAP accounts and, as an option, the latest senders and subjects |
-| [Task board (Trello)](docs/TRELLO.md) | Your open Trello cards by due date, read-only |
-| [Task board (GitHub)](docs/GITHUB-TASKS.md) | The task lists of your labelled GitHub issues, to read and, if you allow it, to tick |
-| [Task board (Microsoft To Do)](docs/MICROSOFT-TODO.md) | Your Microsoft To Do tasks by due date, read-only |
-| [Task board (Jira)](docs/JIRA.md) | The Jira Cloud issues assigned to you that are not done, by due date, read-only |
-| [WorkBuddy](docs/WORKBUDDY.md) | How far each WorkBuddy chat's task list has got and what its last turn changed, read from its own files |
-| [Watch-style notifications](docs/WATCH-NOTIFICATIONS.md) | A full-screen page that shows a notification the way a smartwatch does |
-| [Pet characters](docs/PET-CHARACTERS.md) | Drawing your own character for the Pet widget from PNG frames |
-| [Community add-ons](docs/COMMUNITY-ADDONS.md) | Programs, extensions and characters other people made, with what each one sends outside your computer |
-| [GitHub Copilot CLI](docs/COPILOT-CLI.md) | A Copilot CLI session's state on the panel, through its hooks and the webhook API |
-| [QNAP NAS](docs/QNAP.md) | Running the agent in Container Station |
-| [Synology NAS](docs/SYNOLOGY.md) | Running the agent in Container Manager |
-| [Development](docs/DEVELOPMENT.md) | Architecture, local demo, builds, tests, widget sources and isolated agent runs |
-| [Contributing](CONTRIBUTING.md) | Contribution scope, review expectations, privacy and required checks |
-| [Where a feature goes](docs/INTEGRATION-GUIDE.md) | For contributors: which widget, setting or file a new feature belongs in |
-| [Roadmap](docs/ROADMAP.md) | What is planned, being built, open for a contributor or waiting |
-| [Changelog](CHANGELOG.md) | Release history and unreleased changes |
-| [Release checklist](docs/RELEASING.md) | Maintainer build, signing and publication workflow |
-
-The [UMIDIGI BISON extras](extras/umidigi-bison) contain the reversible, no-root tune-up used on the original development phone.
-
-## Community add-ons
-
-Add-ons by other people extend PhoneBox: a GNOME top-bar applet, an ESP32 touchscreen, an iPhone app, a homelab
-page, keyboard shortcuts, a plane radar, game pages and more. [See them all, with what each one sends outside your
-computer →](docs/COMMUNITY-ADDONS.md)
-
-## Security & privacy
-
-The desktop settings server listens on `127.0.0.1:8765`, or on the port saved under **System → Local port**. USB
-reaches the agent through `adb reverse` on a loopback port of its own, over TLS pinned like Wi-Fi, with a key the
-phone app makes and the agent reads over adb.
-Optional Wi-Fi uses HTTPS on port 8766 with a pinned certificate and a paired key. Settings and pairing endpoints
-stay local. The optional browser panel serves the panel there to browsers you pair with a one-time code, each with a
-revocable key of its own in a secure cookie. The phone requests configured actions by ID; commands and integration credentials stay on the computer.
-
-PhoneBox has no telemetry, analytics or accounts of its own. Optional widgets and integrations contact external
-services for weather, quotas, GitHub and other data, and the agent checks GitHub for updates.
-Supported public feeds can fall back through the agent over USB when the phone has no internet.
-The [privacy policy](PRIVACY.md) lists outbound connections and how to disable them.
-Read the [security details](docs/GUIDE.md#security--privacy). To report a vulnerability, follow [SECURITY.md](SECURITY.md).
-
-## Development
-
-The agent uses **.NET 10**; the Android app uses **Kotlin and a WebView** with plain JavaScript widgets. The
-optional iOS app is SwiftUI + `WKWebView` and reuses the Android panel assets; see
-[ios/PhoneBox/README.md](ios/PhoneBox/README.md).
-For Android builds, install **JDK 17** and **Android SDK Platform 35** (the SDK the app is built with; the app itself
-runs on Android 5.0, API 21, and later).
-Preview the panel and editor from source with Python 3, using simulated data:
-
-```sh
-python tools/demo-server.py
+# 已经构建的 Release Agent 的集成烟雾（另开一个终端，手动启动 Agent）
+dotnet publish agent\PhoneBox.Agent\PhoneBox.Agent.csproj -c Release -r win-x64 --self-contained false -o dist\agent
+$env:PHONEBOX_CONFIG = "$env:LOCALAPPDATA\PhoneBox\config.json"
+node tests\integration\smoke.mjs
 ```
 
-Open <http://127.0.0.1:8790/panel/> or <http://127.0.0.1:8790/settings/>.
-See [development commands](docs/DEVELOPMENT.md#development) for running the agent, building the APK and testing changes.
-Contributions are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md).
+`scripts\build.ps1 -IncludeAndroid` 会在本机有 Android SDK 35 + JDK 17+ 时调用原 Gradle wrapper 组装 debug APK；本交付机没有 Android SDK，所以这步未运行。手机页面源文件在 [android/app/src/main/assets/www](android/app/src/main/assets/www/)，同一份也被嵌入 Agent 的 `/panel/` 预览，不存在第二份布局配置。
 
-## Code signing policy
+修改契约后必须运行 `node scripts/generate-contract.mjs` 重新生成 [ControlContract.g.cs](agent/PhoneBox.Agent/ControlContract.g.cs) 与 [contract.js](android/app/src/main/assets/www/contract.js)，两端一起重编译。`--check` 会拒绝陈旧生成物。
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/).
+## 目录
 
-- **Windows agent:** SignPath Foundation accepted the project and a test-signed build passed; releases stay unsigned
-  until the Foundation's release certificate is issued.
-  The intended signing target is `PhoneBoxAgent.exe` in the `win-x64` and `win-arm64` release zips, built by the
-  [release workflow](.github/workflows/release.yml). Every signing request requires manual approval.
-  Bundled runtime and library notices are in [THIRD-PARTY-NOTICES.txt](agent/PhoneBox.Agent/THIRD-PARTY-NOTICES.txt).
-- **Android app:** release APKs use the project's own signing key, independently of SignPath.
-- **Team roles:** committer, reviewer and signing approver: [ersinkoc](https://github.com/ersinkoc).
-  Pull requests from other contributors are reviewed before merging.
-- **Privacy:** see the [privacy policy](PRIVACY.md).
+```text
+contracts/phonebox-control.v1.json     唯一编号契约源
+scripts/generate-contract.mjs          C# / JS 生成器
+agent/PhoneBox.Agent/                  Windows Agent（.NET 10）
+agent/PhoneBox.Agent.Tests/            xUnit 测试
+android/app/src/main/assets/www/       手机 WebView 界面（被 Agent 嵌入 /panel/）
+android/…/AgentLink.kt, AgentStream.kt 保留的原生配对/发现/单长流/桥接壳
+tests/web/nav.test.mjs                 Node 导航/契约测试
+tests/integration/smoke.mjs            真实进程冒烟脚本
+docs/                                  契约、实现说明、测试记录、截图
+```
 
-## Thanks
+## 不是本版功能
 
-People who tested PhoneBox on their own hardware:
+公网访问/账号/公网部署、自动更新、应用商店分发、widget/UI 商店、历史告警、手机精简 ADB 工具（S-2 后置）、蓝牙配对/救急、三端并行收流、iOS/Linux/macOS Agent。实际测过的范围与仍需你在目标机验证的项目见 [docs/TESTING.md](docs/TESTING.md)。
 
-- [anandyakshit](https://github.com/anandyakshit): Android 7 support, on an Android 7.1.1 phone ([#73](https://github.com/ersinkoc/phonebox/issues/73)).
+## 许可
 
-## Sponsor
-
-<!-- sponsor: WrongStack -->
-<p align="center">
-  <a href="https://wrongstack.com">
-    <img src="docs/sponsors/wrongstack.svg" width="900" alt="Sponsored by WrongStack — open-source AI coding with durable memory and multi-agent workflows. Explore wrongstack.com.">
-  </a>
-</p>
-<p align="center">
-  <strong>Supported by <a href="https://wrongstack.com">WrongStack</a></strong> ·
-  An open-source AI coding agent that remembers your codebase.<br>
-  <a href="https://wrongstack.com"><strong>Explore WrongStack →</strong></a> ·
-  <a href="https://github.com/wrongstack/wrongstack"><strong>View on GitHub &amp; give it a star ★</strong></a>
-</p>
-<!-- /sponsor: WrongStack -->
-
-## Star History
-
-<a href="https://www.star-history.com/#ersinkoc/phonebox&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ersinkoc/phonebox&type=Date&theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ersinkoc/phonebox&type=Date">
-    <img alt="Star history of ersinkoc/phonebox" src="https://api.star-history.com/svg?repos=ersinkoc/phonebox&type=Date">
-  </picture>
-</a>
-
-## License
-
-[MIT](LICENSE)
+本 fork 沿用上游 **MIT**，见 [LICENSE](LICENSE)；新依赖的版权声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。仓库不包含密钥、证书、签名、构建产物或用户配置。

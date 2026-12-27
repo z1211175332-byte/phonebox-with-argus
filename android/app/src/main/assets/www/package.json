@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "PhoneBox LAN Console phone assets. Source of the embedded /panel preview as well as the Android WebView."
+}

@@ -1,0 +1,12 @@
+{
+  "lan": {
+    "enabled": true,
+    "port": 8766,
+    "token": "",
+    "extraHosts": []
+  },
+  "argus": {
+    "executable": "",
+    "pollMs": 1000
+  }
+}

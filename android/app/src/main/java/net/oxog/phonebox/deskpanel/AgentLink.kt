@@ -990,8 +990,8 @@ class AgentLink(private val context: Context, private val onConnectedRouteChange
             private val CODE = Regex("^[A-Za-z0-9_-]{16,64}$")
 
             /**
-             * Only the addresses the agent offers: private network (10/8, 172.16/12, 192.168/16) and Tailscale
-             * (100.64/10) IPv4. A link pointing anywhere else is not a PhoneBox pairing link.
+             * Only RFC 1918 private network addresses (10/8, 172.16/12, 192.168/16) are offered. An overlay,
+             * loopback or public address is not a LAN-only PhoneBox pairing link.
              */
             /** An IPv4 address or a DNS host name (letters, digits, '-' and '.'), as typed in the connection settings. */
             fun isHostName(host: String): Boolean =
@@ -1001,21 +1001,18 @@ class AgentLink(private val context: Context, private val onConnectedRouteChange
                 val p = host.split('.')
                 if (p.size != 4) return false
                 val b = p.map { s -> s.toIntOrNull()?.takeIf { s.length in 1..3 && it in 0..255 } ?: return false }
-                return b[0] == 10 || (b[0] == 172 && b[1] in 16..31) || (b[0] == 192 && b[1] == 168) || (b[0] == 100 && b[1] in 64..127)
+                return b[0] == 10 || (b[0] == 172 && b[1] in 16..31) || (b[0] == 192 && b[1] == 168)
             }
 
             /**
-             * Reads https://ersinkoc.github.io/phonebox/pair/#v=1&... (the QR code; the data is in the fragment so it
-             * never reaches a web server) or phonebox://pair?v=1&... (the "Open in PhoneBox" button on that page).
-             * Anything malformed returns null.
+             * Reads phonebox://pair?v=1&... only. The app's own scheme is the whole pairing entry: there is no public
+             * landing page and no https link. The code stays in the query of this local intent and is sent only to the
+             * pinned computer's POST /api/pair/claim. Anything malformed returns null.
              */
             fun parse(uri: Uri?): PairLink? {
                 if (uri == null) return null
-                val raw = when {
-                    uri.scheme == "https" && uri.host == "ersinkoc.github.io" && uri.path?.startsWith("/phonebox/pair") == true -> uri.encodedFragment
-                    uri.scheme == "phonebox" && uri.host == "pair" -> uri.encodedQuery
-                    else -> null
-                } ?: return null
+                if (uri.scheme != "phonebox" || uri.host != "pair") return null
+                val raw = uri.encodedQuery ?: return null
                 val q = raw.split('&').mapNotNull { part ->
                     val i = part.indexOf('=')
                     if (i <= 0) null else part.substring(0, i) to Uri.decode(part.substring(i + 1))

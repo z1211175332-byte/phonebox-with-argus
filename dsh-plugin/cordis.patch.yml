@@ -1,7 +1,0 @@
-- insert:
-    - id: dsh-phonebox-bridge
-      name: 'dsh-phonebox-bridge'
-      config:
-        timeoutMs: 80000
-        answerTools: []
-        unreachableCooldownMs: 30000

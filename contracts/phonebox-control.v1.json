@@ -1,0 +1,43 @@
+{
+  "name": "PhoneBox LAN Console Control Contract",
+  "version": 1,
+  "cfgVersion": "1",
+  "entries": [
+    { "id": 1, "key": "reading.cpu.usagePercent", "kind": "STATE", "label": "CPU 使用率", "icon": "cpu", "unit": "%", "digits": 1, "path": "cpu.usagePercent" },
+    { "id": 2, "key": "reading.cpu.packageWatts", "kind": "STATE", "label": "CPU 功耗", "icon": "bolt", "unit": "W", "digits": 1, "path": "cpu.packageWatts" },
+    { "id": 3, "key": "reading.cpu.packageCelsius", "kind": "STATE", "label": "CPU 温度", "icon": "temperature", "unit": "°C", "digits": 1, "path": "cpu.packageCelsius" },
+    { "id": 4, "key": "reading.memory.usedPercent", "kind": "STATE", "label": "内存使用率", "icon": "memory", "unit": "%", "digits": 1, "path": "memory.usedPercent" },
+    { "id": 5, "key": "reading.gpus.usagePercent", "kind": "STATE", "label": "GPU 使用率", "icon": "gpu", "unit": "%", "digits": 1, "path": "gpus[].usagePercent" },
+    { "id": 6, "key": "reading.gpus.watts", "kind": "STATE", "label": "GPU 功耗", "icon": "bolt", "unit": "W", "digits": 1, "path": "gpus[].watts" },
+    { "id": 7, "key": "reading.gpus.celsius", "kind": "STATE", "label": "GPU 温度", "icon": "temperature", "unit": "°C", "digits": 1, "path": "gpus[].celsius" },
+    { "id": 8, "key": "reading.gpus.dedicatedUsedMiB", "kind": "STATE", "label": "显存已用", "icon": "vram", "unit": "MiB", "digits": 1, "path": "gpus[].dedicatedUsedMiB" },
+    { "id": 9, "key": "reading.networkAdapters.sendKiBps", "kind": "STATE", "label": "网络发送", "icon": "upload", "unit": "KiB/s", "digits": 1, "path": "networkAdapters[].sendKiBps" },
+    { "id": 10, "key": "reading.networkAdapters.receiveKiBps", "kind": "STATE", "label": "网络接收", "icon": "download", "unit": "KiB/s", "digits": 1, "path": "networkAdapters[].receiveKiBps" },
+
+    { "id": 101, "key": "master.volume", "kind": "VALUE", "label": "系统音量", "icon": "volume", "unit": "%", "min": 0, "max": 100, "step": 1, "state": "audio.master" },
+    { "id": 102, "key": "master.mute", "kind": "ACTION", "label": "静音开关", "icon": "mute", "state": "audio.master.muted" },
+    { "id": 103, "key": "master.volumeUp", "kind": "ACTION", "label": "音量 +5", "icon": "plus", "step": 5 },
+    { "id": 104, "key": "master.volumeDown", "kind": "ACTION", "label": "音量 -5", "icon": "minus", "step": 5 },
+    { "id": 105, "key": "app.volume", "kind": "VALUE", "label": "程序音量", "icon": "mixer", "unit": "%", "min": 0, "max": 100, "step": 1, "target": "session", "state": "audio.sessions" },
+    { "id": 106, "key": "app.mute", "kind": "ACTION", "label": "程序静音", "icon": "mute", "target": "session", "state": "audio.sessions" },
+    { "id": 111, "key": "output.select", "kind": "LIST", "label": "输出设备", "icon": "speaker", "target": "output", "state": "audio.outputs" },
+
+    { "id": 201, "key": "wifi.enabled", "kind": "STATE", "label": "WiFi 状态", "icon": "wifi", "state": "wifi.enabled" },
+    { "id": 202, "key": "wifi.current", "kind": "STATE", "label": "当前 WiFi", "icon": "wifi", "state": "wifi.current" },
+    { "id": 203, "key": "wifi.networks", "kind": "LIST", "label": "已知网络", "icon": "wifi", "target": "network", "state": "wifi.networks" },
+    { "id": 211, "key": "wifi.enable", "kind": "ACTION", "label": "打开 WiFi", "icon": "wifi-on" },
+    { "id": 212, "key": "wifi.disable", "kind": "ACTION", "label": "关闭 WiFi", "icon": "wifi-off" },
+    { "id": 213, "key": "wifi.connect", "kind": "ACTION", "label": "连接 WiFi", "icon": "wifi-link", "target": "network" },
+    { "id": 214, "key": "wifi.disconnect", "kind": "ACTION", "label": "断开 WiFi", "icon": "wifi-off" },
+
+    { "id": 221, "key": "bluetooth.enabled", "kind": "STATE", "label": "蓝牙状态", "icon": "bluetooth", "state": "bluetooth.enabled" },
+    { "id": 222, "key": "bluetooth.connected", "kind": "STATE", "label": "已连接蓝牙", "icon": "bluetooth", "state": "bluetooth.connected" },
+    { "id": 223, "key": "bluetooth.devices", "kind": "LIST", "label": "已配对设备", "icon": "bluetooth", "target": "device", "state": "bluetooth.devices" },
+    { "id": 231, "key": "bluetooth.enable", "kind": "ACTION", "label": "打开蓝牙", "icon": "bluetooth-on" },
+    { "id": 232, "key": "bluetooth.disable", "kind": "ACTION", "label": "关闭蓝牙", "icon": "bluetooth-off" },
+    { "id": 233, "key": "bluetooth.connect", "kind": "ACTION", "label": "连接蓝牙设备", "icon": "bluetooth-link", "target": "device" },
+    { "id": 234, "key": "bluetooth.disconnect", "kind": "ACTION", "label": "断开蓝牙设备", "icon": "bluetooth-off", "target": "device" },
+
+    { "id": 301, "key": "system.shutdown", "kind": "ACTION", "label": "关机", "icon": "power", "confirm": true }
+  ]
+}

@@ -1,40 +1,28 @@
-<#
-.SYNOPSIS
-  Builds release artifacts into dist\:
-    PhoneBox-<version>.apk               Android panel (release-signed if a key is configured)
-    PhoneBoxAgent-<version>-<rid>.zip    agent for win-x64, linux-x64, linux-arm64, osx-arm64, osx-x64 (self-contained: no .NET runtime needed)
-#>
+param(
+    [switch]$NoRestore,
+    [switch]$IncludeAndroid
+)
+
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot
-$dist = Join-Path $root 'dist'
-New-Item -ItemType Directory -Force $dist | Out-Null
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
 
-$version = ([xml](Get-Content (Join-Path $root 'agent\PhoneBox.Agent\PhoneBox.Agent.csproj'))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+node scripts/generate-contract.mjs --check
+if ($LASTEXITCODE -ne 0) { throw 'Generated contract files are stale.' }
 
-Write-Host "==> Android APK ($version)"
-Push-Location (Join-Path $root 'android')
-try { .\gradlew.bat assembleRelease --console=plain -q } finally { Pop-Location }
-if ($LASTEXITCODE) { throw 'Android release build failed' }
-Copy-Item (Join-Path $root 'android\app\build\outputs\apk\release\app-release.apk') (Join-Path $dist "PhoneBox-$version.apk") -Force
+$project = 'agent/PhoneBox.Agent/PhoneBox.Agent.csproj'
+if (-not $NoRestore) { dotnet restore $project -r win-x64 --nologo }
+if ($LASTEXITCODE -ne 0) { throw 'dotnet restore failed.' }
+dotnet publish $project -c Release -r win-x64 --self-contained false --no-restore -o dist/agent --nologo
+if ($LASTEXITCODE -ne 0) { throw 'Windows agent publish failed.' }
 
-# Self-contained single-file builds for every supported system (no .NET runtime needed), as in release.yml.
-# Zip files lose the Unix executable bit; install.sh and the agent's updater set it again.
-$targets = [ordered]@{
-    'win-x64' = 'net10.0-windows10.0.19041.0'
-    'linux-x64' = 'net10.0'; 'linux-arm64' = 'net10.0'
-    'osx-arm64' = 'net10.0'; 'osx-x64' = 'net10.0'
-}
-foreach ($rid in $targets.Keys) {
-    Write-Host "==> Agent $rid ($version)"
-    $out = Join-Path ([IO.Path]::GetTempPath()) ("phonebox-agent-$version-$rid-" + [guid]::NewGuid().ToString('N'))
+if ($IncludeAndroid) {
+    Push-Location android
     try {
-        dotnet publish (Join-Path $root 'agent\PhoneBox.Agent') -c Release -f $targets[$rid] -r $rid --self-contained true -p:PublishSingleFile=true -o $out --nologo -v q --disable-build-servers
-        if ($LASTEXITCODE) { throw "publish failed for $rid" }
-        $zip = Join-Path $dist "PhoneBoxAgent-$version-$rid.zip"
-        Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
-    } finally {
-        Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
-    }
+        .\gradlew.bat assembleDebug
+        if ($LASTEXITCODE -ne 0) { throw 'Android assembleDebug failed. Install Android SDK 35 and JDK 17+ first.' }
+        Copy-Item app/build/outputs/apk/debug/app-debug.apk ../dist/PhoneBox-debug.apk
+    } finally { Pop-Location }
 }
 
-Get-ChildItem $dist | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } }
+Write-Host "Agent published to $root/dist/agent"
